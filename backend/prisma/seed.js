@@ -12,46 +12,56 @@ const { DEFAULT_CASE_STUDIES_CONFIG } = require("../src/constants/defaultCaseStu
 const { DEFAULT_ORDER_PAGE_CONFIG } = require("../src/constants/defaultOrderPage");
 const { DEFAULT_FOOTER_CONFIG } = require("../src/constants/defaultFooter");
 
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "rishav.2002@triga.com")
-  .trim()
-  .toLowerCase();
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "password";
-const ADMIN_NAME = process.env.ADMIN_NAME || "Rishav";
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
+const ADMIN_NAME = (process.env.ADMIN_NAME || "Admin").trim() || "Admin";
 const SEED_IF_EMPTY = process.argv.includes("--if-empty");
 
 async function main() {
   const existingAdminCount = SEED_IF_EMPTY ? await prisma.admin.count() : 0;
 
   if (!SEED_IF_EMPTY || existingAdminCount === 0) {
-    const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
+    if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
+      if (SEED_IF_EMPTY) {
+        console.warn(
+          "ADMIN_EMAIL or ADMIN_PASSWORD environment variable is not set; skipping initial admin creation."
+        );
+      } else {
+        throw new Error(
+          "ADMIN_EMAIL and ADMIN_PASSWORD environment variables are required to seed the admin account."
+        );
+      }
+    } else {
+      const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
 
-    // Ensure only this exact admin email exists in the Admin table.
-    await prisma.admin.deleteMany({
-      where: {
-        email: { not: ADMIN_EMAIL },
-      },
-    });
+      // Ensure only this exact admin email exists in the Admin table.
+      await prisma.admin.deleteMany({
+        where: {
+          email: { not: ADMIN_EMAIL },
+        },
+      });
 
-    const admin = await prisma.admin.upsert({
-      where: { email: ADMIN_EMAIL },
-      update: {
-        passwordHash,
-        name: ADMIN_NAME,
-      },
-      create: {
-        email: ADMIN_EMAIL,
-        passwordHash,
-        name: ADMIN_NAME,
-      },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        updatedAt: true,
-      },
-    });
+      const admin = await prisma.admin.upsert({
+        where: { email: ADMIN_EMAIL },
+        update: {
+          passwordHash,
+          name: ADMIN_NAME,
+        },
+        create: {
+          email: ADMIN_EMAIL,
+          passwordHash,
+          name: ADMIN_NAME,
+        },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          updatedAt: true,
+        },
+      });
 
-    console.log("Seeded admin:", admin);
+      console.log("Seeded admin:", admin);
+    }
   } else {
     console.log("Admin already exists; skipping admin reset (--if-empty).");
   }

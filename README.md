@@ -16,7 +16,7 @@ Configured to work seamlessly on both **localhost** (`http://localhost:5173` / `
    ```bash
    cp backend/.env.example backend/.env
    ```
-   Set `DATABASE_URL` and `JWT_SECRET` in `backend/.env`.
+   Set `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in `backend/.env`.
 3. Push the Prisma schema and seed default admin & CMS content:
    ```bash
    npm run db:push
@@ -62,4 +62,6 @@ The Express server automatically serves the built Vite bundle (`frontend/dist`),
    - `JWT_SECRET` = *(a long random secret)*
    - `JWT_EXPIRES_IN` = `7d`
    - `CORS_ORIGIN` = `https://triga-technology.onrender.com,http://localhost:5173`
-   - *(Optional)* `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` if you want custom initial admin credentials seeded on first boot.
+   - `ADMIN_EMAIL` = *(your admin login email / Gmail for `/sah`)*
+   - `ADMIN_PASSWORD` = *(your admin login password)*
+   - *(Optional)* `ADMIN_NAME` = *(display name in Admin Panel, default: `Admin`)*
