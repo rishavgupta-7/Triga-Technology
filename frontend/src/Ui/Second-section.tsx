@@ -1663,7 +1663,7 @@ export function ServicesShowcase({
     const isTouch = () => ptr.type === 'touch' || ptr.type === 'pen';
     let dragFolio: ServiceFolio | null = null,
       rayFolio: ServiceFolio | null = null;
-    const orbit = { drag: false, dxAcc: 0, dyAcc: 0 };
+    const orbit = { pending: false, drag: false, captured: false, dxAcc: 0, dyAcc: 0 };
     const swipe = { active: false, dragging: false, captured: false };
     const ray = new THREE.Raycaster();
     const tmpV = new THREE.Vector3();
@@ -1697,7 +1697,7 @@ export function ServicesShowcase({
       ptr.ndcY = -(cy / dims.h) * 2 + 1;
       ptr.type = e.pointerType || 'mouse';
       ptr.seen = true;
-      if (state.mode === 'detail') particles.push(dxN, dyN);
+      if (state.mode === 'detail' && (!isTouch() || orbit.drag)) particles.push(dxN, dyN);
       if (ptr.down && state.mode === 'hero') {
         const dx = cx - ptr.downX;
         const dy = cy - ptr.downY;
@@ -1726,9 +1726,29 @@ export function ServicesShowcase({
           dragFolio.springs.drag.t = clamp(((ptr.downX - cx) / dims.w) * 3.4, 0, 1.0);
         }
       }
+      if (ptr.down && orbit.pending) {
+        const dx = cx - ptr.downX;
+        const dy = cy - ptr.downY;
+        if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) {
+          orbit.pending = false;
+          ptr.down = false;
+          ptr.id = null;
+          return;
+        }
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+          orbit.pending = false;
+          orbit.drag = true;
+          try {
+            canvas.setPointerCapture(e.pointerId);
+            orbit.captured = true;
+          } catch {
+            // Ignore if pointer capture is unavailable
+          }
+        }
+      }
       if (ptr.down && orbit.drag) {
         orbit.dxAcc += dxN;
-        orbit.dyAcc += dyN;
+        orbit.dyAcc += isTouch() ? 0 : dyN;
         ptr.moved += Math.abs(dxN * dims.w) + Math.abs(dyN * dims.h);
       }
     };
@@ -1764,12 +1784,22 @@ export function ServicesShowcase({
         }
       } else if (state.mode === 'detail' && rayFolio === state.selected) {
         ptr.down = true;
-        orbit.drag = true;
+        ptr.downX = cx;
+        ptr.downY = cy;
         orbit.dxAcc = 0;
         orbit.dyAcc = 0;
         ptr.moved = 0;
         ptr.t0 = performance.now();
-        canvas.setPointerCapture(e.pointerId);
+        if (isTouch()) {
+          orbit.pending = true;
+          orbit.drag = false;
+          orbit.captured = false;
+        } else {
+          orbit.pending = false;
+          orbit.drag = true;
+          orbit.captured = true;
+          canvas.setPointerCapture(e.pointerId);
+        }
       } else {
         state.pillLock = null;
         state.kbIndex = -1;
@@ -1780,7 +1810,9 @@ export function ServicesShowcase({
     const onPointerUp = (e: PointerEvent) => {
       if (ptr.id !== null && e.pointerId !== ptr.id) return;
       ptr.id = null;
+      orbit.pending = false;
       orbit.drag = false;
+      orbit.captured = false;
       const dx = ptr.cx - ptr.downX;
       const dy = ptr.cy - ptr.downY;
       const dtMs = performance.now() - ptr.t0;
@@ -1813,7 +1845,9 @@ export function ServicesShowcase({
       if (e && ptr.id !== null && e.pointerId !== ptr.id) return;
       ptr.id = null;
       ptr.down = false;
+      orbit.pending = false;
       orbit.drag = false;
+      orbit.captured = false;
       if (swipe.dragging && state.mode === 'hero') applyMode();
       swipe.active = false;
       swipe.dragging = false;
@@ -2262,10 +2296,7 @@ export function ServicesShowcase({
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className={cn(
-          'absolute inset-0 z-[2] block h-full w-full',
-          uiMode === 'hero' ? 'touch-pan-y' : 'touch-none',
-        )}
+        className="absolute inset-0 z-[2] block h-full w-full touch-pan-y"
       />
 
       {services.length === 0 && (
@@ -2299,7 +2330,7 @@ export function ServicesShowcase({
             type="button"
             aria-label="Previous service"
             onClick={() => shiftCarouselRef.current(-1)}
-            className={`absolute left-3 top-1/2 @max-[760px]:top-[58%] z-30 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bs-cream)]/95 text-[var(--bs-navy)] shadow-lg transition-all duration-300 hover:scale-105 hover:bg-[var(--bs-cream)] @min-[768px]:left-6 @min-[768px]:h-12 @min-[768px]:w-12 cursor-pointer ${
+            className={`hidden @min-[768px]:inline-flex absolute left-6 top-1/2 z-30 -translate-y-1/2 h-12 w-12 items-center justify-center rounded-full bg-[var(--bs-cream)]/95 text-[var(--bs-navy)] shadow-lg transition-all duration-300 hover:scale-105 hover:bg-[var(--bs-cream)] cursor-pointer ${
               uiMode === 'hero' ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
             }`}
           >
@@ -2309,7 +2340,7 @@ export function ServicesShowcase({
             type="button"
             aria-label="Next service"
             onClick={() => shiftCarouselRef.current(1)}
-            className={`absolute right-3 top-1/2 @max-[760px]:top-[58%] z-30 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bs-cream)]/95 text-[var(--bs-navy)] shadow-lg transition-all duration-300 hover:scale-105 hover:bg-[var(--bs-cream)] @min-[768px]:right-6 @min-[768px]:h-12 @min-[768px]:w-12 cursor-pointer ${
+            className={`hidden @min-[768px]:inline-flex absolute right-6 top-1/2 z-30 -translate-y-1/2 h-12 w-12 items-center justify-center rounded-full bg-[var(--bs-cream)]/95 text-[var(--bs-navy)] shadow-lg transition-all duration-300 hover:scale-105 hover:bg-[var(--bs-cream)] cursor-pointer ${
               uiMode === 'hero' ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
             }`}
           >

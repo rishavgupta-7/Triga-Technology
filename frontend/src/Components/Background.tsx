@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
@@ -157,6 +157,29 @@ export function WaveGridBackground({
 }: WaveGridBackgroundProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [viewportMode, setViewportMode] = useState<"desktop" | "mobile" | "small-mobile">(() => {
+    if (typeof window === "undefined") return "desktop";
+    if (window.matchMedia("(max-width: 480px)").matches) return "small-mobile";
+    if (window.matchMedia("(max-width: 768px)").matches) return "mobile";
+    return "desktop";
+  });
+
+  useEffect(() => {
+    const smallMq = window.matchMedia("(max-width: 480px)");
+    const mobileMq = window.matchMedia("(max-width: 768px)");
+    const syncViewportMode = () => {
+      if (smallMq.matches) setViewportMode("small-mobile");
+      else if (mobileMq.matches) setViewportMode("mobile");
+      else setViewportMode("desktop");
+    };
+    syncViewportMode();
+    smallMq.addEventListener("change", syncViewportMode);
+    mobileMq.addEventListener("change", syncViewportMode);
+    return () => {
+      smallMq.removeEventListener("change", syncViewportMode);
+      mobileMq.removeEventListener("change", syncViewportMode);
+    };
+  }, []);
 
   const livePropsRef = useRef({
     colorBase,
@@ -198,11 +221,17 @@ export function WaveGridBackground({
     if (!container || !canvas) return;
 
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const isMobileOrTouch = window.matchMedia("(max-width: 768px), (pointer: coarse)").matches;
-    const effectiveGridSize = isMobileOrTouch ? Math.min(gridSize, 24) : gridSize;
-    const cellScale = gridSize / effectiveGridSize;
-    const boxSize = 0.8 * cellScale;
-    const spacing = 0.815 * cellScale;
+    const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
+    const isMobile = viewportMode !== "desktop";
+    const isSmallMobile = viewportMode === "small-mobile";
+    const isMobileOrTouch = isMobile || isTouchDevice;
+    const effectiveGridSize = isSmallMobile
+      ? Math.min(gridSize, 22)
+      : isMobileOrTouch
+        ? Math.min(gridSize, 26)
+        : gridSize;
+    const boxSize = 0.8;
+    const spacing = 0.815;
     const gridBounds = effectiveGridSize * spacing;
     const useShadows = !isMobileOrTouch && !prefersReducedMotion;
     const useComposer = !isMobileOrTouch && !prefersReducedMotion;
@@ -218,19 +247,29 @@ export function WaveGridBackground({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#dfe8ff");
 
-    const maxTiltX = Math.PI * 0.025;
-    const maxTiltY = Math.PI * 0.04;
+    const maxTiltX = isMobile ? Math.PI * 0.015 : Math.PI * 0.025;
+    const maxTiltY = isMobile ? Math.PI * 0.02 : Math.PI * 0.04;
     const targetLook = new THREE.Vector2(0, 0);
     const currentLook = new THREE.Vector2(0, 0);
 
-    const camera = new THREE.PerspectiveCamera(40, size.width / size.height, 0.1, 500);
+    const cameraFov = isSmallMobile ? 46 : isMobile ? 43 : 40;
+    const camera = new THREE.PerspectiveCamera(cameraFov, size.width / size.height, 0.1, 500);
     let camDist = 12;
+
+    const colorUniforms = {
+      uColorBase: { value: new THREE.Color(colorBase) },
+      uColorHigh: { value: new THREE.Color(colorHigh) },
+      uColorAccent: { value: new THREE.Color(colorAccent) },
+      uHalfBounds: { value: gridBounds * 0.5 },
+    };
 
     const updateCameraDistance = () => {
       const halfFovV = THREE.MathUtils.degToRad(camera.fov) / 2;
       const halfFovH = Math.atan(Math.tan(halfFovV) * camera.aspect);
       const halfBounds = gridBounds / 2;
       camDist = Math.min(halfBounds / Math.tan(halfFovV), halfBounds / Math.tan(halfFovH)) * 0.9 + 1.5;
+      const visibleHalfW = camDist * Math.tan(halfFovH);
+      colorUniforms.uHalfBounds.value = Math.min(halfBounds, Math.max(visibleHalfW, halfBounds * 0.35));
     };
 
     const updateCameraTransform = (lx: number, ly: number) => {
@@ -292,13 +331,6 @@ export function WaveGridBackground({
       uAmplitude: { value: waveAmplitude },
       uJitter: { value: waveJitter },
       uMaxHeight: { value: waveMaxHeight },
-    };
-
-    const colorUniforms = {
-      uColorBase: { value: new THREE.Color(colorBase) },
-      uColorHigh: { value: new THREE.Color(colorHigh) },
-      uColorAccent: { value: new THREE.Color(colorAccent) },
-      uHalfBounds: { value: gridBounds * 0.5 },
     };
 
     const trails: TrailPoint[] = [];
@@ -638,7 +670,7 @@ export function WaveGridBackground({
       composer?.dispose();
       renderer.dispose();
     };
-  }, [gridSize, vignette]);
+  }, [gridSize, vignette, viewportMode]);
 
   return (
     <div ref={containerRef} className={`relative h-full w-full overflow-hidden ${className}`}>
@@ -656,9 +688,12 @@ export function PastelWaveSectionBackground({ className = "" }: { className?: st
   const leftWaveId = `leftWaveFill-${uid}`;
   const bottomWaveId = `bottomWaveFill-${uid}`;
   const peachRibbonId = `peachRibbon-${uid}`;
+  const mobileLeftWaveId = `mobileLeftWaveFill-${uid}`;
+  const mobileBottomWaveId = `mobileBottomWaveFill-${uid}`;
+  const mobilePeachRibbonId = `mobilePeachRibbon-${uid}`;
 
   return (
-    <div className={`pointer-events-none absolute inset-0 ${className}`}>
+    <div className={`pastel-wave-bg pointer-events-none absolute inset-0 ${className}`}>
       {/* Reusable Interactive 3D Wave Grid Background */}
       <div className="absolute inset-0 z-0">
         <WaveGridBackground
@@ -681,17 +716,11 @@ export function PastelWaveSectionBackground({ className = "" }: { className?: st
       </div>
 
       {/* Soft Pastel Readability Veil */}
-      <div
-        className="pointer-events-none absolute inset-0 z-[1]"
-        style={{
-          background:
-            "linear-gradient(115deg, rgba(235, 241, 255, 0.78) 0%, rgba(244, 246, 255, 0.52) 48%, rgba(254, 236, 226, 0.56) 100%)",
-        }}
-      />
+      <div className="pastel-wave-veil pointer-events-none absolute inset-0 z-[1]" />
 
-      {/* Decorative Flowing Pastel Waves */}
+      {/* Decorative Flowing Pastel Waves (Desktop / Tablet) */}
       <svg
-        className="pointer-events-none absolute inset-0 w-full h-full z-[2]"
+        className="pastel-wave-svg-desktop pointer-events-none absolute inset-0 w-full h-full z-[2]"
         viewBox="0 0 1440 720"
         preserveAspectRatio="none"
         fill="none"
@@ -719,6 +748,38 @@ export function PastelWaveSectionBackground({ className = "" }: { className?: st
         <path d="M1450 430 C1310 430 1235 545 1130 635 C1060 690 980 705 900 720 L1450 720 Z" fill={`url(#${peachRibbonId})`} />
         <path d="M540 720 C680 665 810 625 975 638 C1155 652 1275 565 1450 568 L1450 720 Z" fill={`url(#${bottomWaveId})`} />
         <path d="M540 720 C680 665 810 625 975 638 C1155 652 1275 565 1450 568" stroke="#FFFFFF" strokeOpacity="0.9" strokeWidth="2.5" />
+      </svg>
+
+      {/* Decorative Flowing Pastel Waves (Mobile Portrait via @media max-width: 768px) */}
+      <svg
+        className="pastel-wave-svg-mobile pointer-events-none absolute inset-0 w-full h-full z-[2]"
+        viewBox="0 0 430 720"
+        preserveAspectRatio="xMidYMax slice"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <linearGradient id={mobileLeftWaveId} x1="0" y1="440" x2="240" y2="720" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#9BB6FF" stopOpacity="0.35" />
+            <stop offset="65%" stopColor="#C9D8FF" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.0" />
+          </linearGradient>
+          <linearGradient id={mobileBottomWaveId} x1="120" y1="540" x2="430" y2="720" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#A6BFFF" stopOpacity="0.4" />
+            <stop offset="50%" stopColor="#B8CCFF" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="#D6E2FF" stopOpacity="0.5" />
+          </linearGradient>
+          <linearGradient id={mobilePeachRibbonId} x1="250" y1="500" x2="430" y2="700" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#F8B598" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#FAD2BE" stopOpacity="0.2" />
+          </linearGradient>
+        </defs>
+
+        <path d="M-10 470 C65 530 95 615 190 655 C260 685 310 680 360 725 L-10 725 Z" fill={`url(#${mobileLeftWaveId})`} />
+        <path d="M-10 470 C65 530 95 615 190 655 C260 685 310 680 360 725" stroke="#FFFFFF" strokeOpacity="0.8" strokeWidth="2" />
+        <path d="M440 500 C370 520 330 595 270 650 C230 688 190 705 150 725 L440 725 Z" fill={`url(#${mobilePeachRibbonId})`} />
+        <path d="M120 725 C195 675 265 650 340 660 C385 666 415 640 440 632 L440 725 Z" fill={`url(#${mobileBottomWaveId})`} />
+        <path d="M120 725 C195 675 265 650 340 660 C385 666 415 640 440 632" stroke="#FFFFFF" strokeOpacity="0.85" strokeWidth="2" />
       </svg>
     </div>
   );

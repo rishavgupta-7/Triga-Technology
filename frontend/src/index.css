@@ -36,3 +36,58 @@ body,
     animation: none;
   }
 }
+
+.pastel-wave-bg {
+  background: linear-gradient(135deg, #dfe8ff 0%, #eef3ff 52%, #feece2 100%);
+}
+
+.pastel-wave-veil {
+  background: linear-gradient(
+    115deg,
+    rgba(235, 241, 255, 0.78) 0%,
+    rgba(244, 246, 255, 0.52) 48%,
+    rgba(254, 236, 226, 0.56) 100%
+  );
+}
+
+.pastel-wave-svg-desktop {
+  display: block;
+}
+
+.pastel-wave-svg-mobile {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .pastel-wave-bg {
+    background: linear-gradient(160deg, #e2eaff 0%, #f1f4ff 55%, #fdeae0 100%);
+  }
+
+  .pastel-wave-veil {
+    background: linear-gradient(
+      165deg,
+      rgba(235, 241, 255, 0.76) 0%,
+      rgba(244, 246, 255, 0.54) 52%,
+      rgba(254, 236, 226, 0.62) 100%
+    );
+  }
+
+  .pastel-wave-svg-desktop {
+    display: none;
+  }
+
+  .pastel-wave-svg-mobile {
+    display: block;
+  }
+}
+
+@media (max-width: 480px) {
+  .pastel-wave-veil {
+    background: linear-gradient(
+      175deg,
+      rgba(235, 241, 255, 0.8) 0%,
+      rgba(244, 246, 255, 0.58) 54%,
+      rgba(254, 236, 226, 0.64) 100%
+    );
+  }
+}

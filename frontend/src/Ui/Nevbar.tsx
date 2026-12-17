@@ -554,13 +554,25 @@ export function MegaMenuNavbar({
   const resourcesFeaturedHref = remoteConfig?.resourcesFeaturedHref ?? "#";
 
   React.useEffect(() => {
-    const onScroll = () => {
-      setIsScrolled(window.scrollY > 16);
+    let rafId = 0;
+    const update = () => {
+      rafId = 0;
+      const scrolled = window.scrollY > 16;
+      setIsScrolled((prev) => (prev === scrolled ? prev : scrolled));
     };
 
-    onScroll();
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(update);
+      }
+    };
+
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   React.useEffect(() => {
@@ -611,21 +623,22 @@ export function MegaMenuNavbar({
   };
 
   return (
-    <header
-      {...props}
-      ref={navRef}
-      className={cn(
-        "fixed inset-x-0 top-0 z-50 w-full transition-colors duration-300",
-        isScrolled
-          ? "border-b border-white/60 bg-white/65 shadow-[0_4px_24px_rgba(36,44,88,0.06)] backdrop-blur-lg"
-          : "border-b border-transparent bg-transparent",
-        className,
-      )}
-      onMouseLeave={(event) => {
-        setOpenMenu(null);
-        props.onMouseLeave?.(event);
-      }}
-    >
+    <>
+      <header
+        {...props}
+        ref={navRef}
+        className={cn(
+          "fixed inset-x-0 top-0 z-50 w-full transform-gpu transition-[background-color,border-color,box-shadow] duration-200",
+          isScrolled
+            ? "border-b border-zinc-200/70 bg-white/95 shadow-[0_4px_16px_rgba(36,44,88,0.08)] lg:border-white/60 lg:bg-white/75 lg:backdrop-blur-md"
+            : "border-b border-transparent bg-transparent",
+          className,
+        )}
+        onMouseLeave={(event) => {
+          setOpenMenu(null);
+          props.onMouseLeave?.(event);
+        }}
+      >
       <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-10 md:px-14 lg:px-20 xl:px-24">
         <div className="flex h-16 items-center justify-between">
           <div className="flex items-center gap-8">
@@ -842,12 +855,13 @@ export function MegaMenuNavbar({
           </div>
         </div>
       </div>
+    </header>
 
       <div
         aria-hidden={!mobileOpen}
         onClick={closeMobile}
         className={cn(
-          "fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity duration-300 lg:hidden",
+          "fixed inset-0 z-50 bg-black/55 transition-opacity duration-200 lg:hidden",
           mobileOpen ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
@@ -859,7 +873,7 @@ export function MegaMenuNavbar({
         inert={!mobileOpen ? true : undefined}
         aria-label="Mobile navigation"
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-[#F4EFFE] p-6 shadow-2xl transition-transform duration-300 ease-out lg:hidden",
+          "fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-[#F4EFFE] p-6 shadow-2xl transform-gpu transition-transform duration-200 ease-out lg:hidden",
           mobileOpen ? "translate-x-0" : "translate-x-full",
         )}
       >
@@ -958,7 +972,7 @@ export function MegaMenuNavbar({
           </div>
         )}
       </aside>
-    </header>
+    </>
   );
 }
 
