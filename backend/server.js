@@ -4,9 +4,12 @@ const app = require("./src/app");
 const { disconnectPrisma } = require("./src/lib/prisma");
 
 const PORT = Number(process.env.PORT) || 5000;
+const HOST = process.env.HOST || "0.0.0.0";
 
-const server = app.listen(PORT, () => {
-  console.log(`Server listening on http://localhost:${PORT}`);
+const server = app.listen(PORT, HOST, () => {
+  const publicUrl =
+    process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`;
+  console.log(`Server listening on ${publicUrl} (port ${PORT})`);
 });
 
 /**

@@ -1,0 +1,21 @@
+{
+  "name": "triga-technology",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Triga Technology full-stack website and admin portal",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "install:all": "npm --prefix backend install --include=dev && npm --prefix frontend install --include=dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:backend": "npm --prefix backend install --include=dev && npm --prefix backend run prisma:generate",
+    "build:frontend": "npm --prefix frontend install --include=dev && npm --prefix frontend run build",
+    "build": "npm run build:backend && npm run build:frontend",
+    "start": "npm --prefix backend run start:prod",
+    "start:local": "npm --prefix backend run start",
+    "db:push": "npm --prefix backend run prisma:push",
+    "db:seed": "npm --prefix backend run prisma:seed"
+  }
+}

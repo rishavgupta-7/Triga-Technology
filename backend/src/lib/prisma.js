@@ -9,24 +9,44 @@ if (!connectionString) {
 }
 
 /**
- * Builds pg.Pool options, enabling TLS automatically for remote databases
- * when no explicit ssl/sslmode query parameter is present in DATABASE_URL.
+ * Builds pg.Pool options for localhost, Render internal DB URLs, and remote TLS databases.
  * @param {string} urlString
  * @returns {import("pg").PoolConfig}
  */
 function buildPoolConfig(urlString) {
   const config = { connectionString: urlString };
+  const rejectUnauthorized =
+    process.env.DATABASE_SSL_REJECT_UNAUTHORIZED === "true";
+
+  if (process.env.DATABASE_SSL === "false") {
+    config.ssl = false;
+    return config;
+  }
+
+  if (process.env.DATABASE_SSL === "true") {
+    config.ssl = { rejectUnauthorized };
+    return config;
+  }
 
   try {
     const parsed = new URL(urlString);
-    const hasSslParam =
-      parsed.searchParams.has("sslmode") || parsed.searchParams.has("ssl");
+    const sslMode = (parsed.searchParams.get("sslmode") || "").toLowerCase();
+    const sslParam = (parsed.searchParams.get("ssl") || "").toLowerCase();
+    const hostname = parsed.hostname || "";
     const isLocalHost = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(
-      parsed.hostname
+      hostname
     );
+    // Single-label hosts (e.g. Render internal dpg-xxxx-a or Docker service names) do not require TLS.
+    const isInternalSingleLabelHost = Boolean(hostname) && !hostname.includes(".");
 
-    if (!hasSslParam && !isLocalHost) {
-      config.ssl = true;
+    if (sslMode === "disable" || sslParam === "false") {
+      config.ssl = false;
+    } else if (sslMode === "verify-full" || sslMode === "verify-ca") {
+      config.ssl = { rejectUnauthorized: true };
+    } else if (sslMode || sslParam === "true") {
+      config.ssl = { rejectUnauthorized };
+    } else if (!isLocalHost && !isInternalSingleLabelHost) {
+      config.ssl = { rejectUnauthorized };
     }
   } catch {
     // Fall back to raw connectionString if URL parsing fails.

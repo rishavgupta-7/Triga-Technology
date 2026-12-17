@@ -1,0 +1,27 @@
+databases:
+  - name: triga-technology-db
+    databaseName: triga_technology
+    user: triga_admin
+    plan: free
+
+services:
+  - type: web
+    name: triga-technology
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGIN
+        value: https://triga-technology.onrender.com,http://localhost:5173
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: DATABASE_URL
+        fromDatabase:
+          name: triga-technology-db
+          property: connectionString

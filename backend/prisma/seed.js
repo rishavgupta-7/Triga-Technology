@@ -12,40 +12,49 @@ const { DEFAULT_CASE_STUDIES_CONFIG } = require("../src/constants/defaultCaseStu
 const { DEFAULT_ORDER_PAGE_CONFIG } = require("../src/constants/defaultOrderPage");
 const { DEFAULT_FOOTER_CONFIG } = require("../src/constants/defaultFooter");
 
-const ADMIN_EMAIL = "rishav.2002@triga.com";
-const ADMIN_PASSWORD = "password";
-const ADMIN_NAME = "Rishav";
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "rishav.2002@triga.com")
+  .trim()
+  .toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "password";
+const ADMIN_NAME = process.env.ADMIN_NAME || "Rishav";
+const SEED_IF_EMPTY = process.argv.includes("--if-empty");
 
 async function main() {
-  const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
+  const existingAdminCount = SEED_IF_EMPTY ? await prisma.admin.count() : 0;
 
-  // Ensure only this exact admin email exists in the Admin table.
-  await prisma.admin.deleteMany({
-    where: {
-      email: { not: ADMIN_EMAIL },
-    },
-  });
+  if (!SEED_IF_EMPTY || existingAdminCount === 0) {
+    const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
 
-  const admin = await prisma.admin.upsert({
-    where: { email: ADMIN_EMAIL },
-    update: {
-      passwordHash,
-      name: ADMIN_NAME,
-    },
-    create: {
-      email: ADMIN_EMAIL,
-      passwordHash,
-      name: ADMIN_NAME,
-    },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      updatedAt: true,
-    },
-  });
+    // Ensure only this exact admin email exists in the Admin table.
+    await prisma.admin.deleteMany({
+      where: {
+        email: { not: ADMIN_EMAIL },
+      },
+    });
 
-  console.log("Seeded admin:", admin);
+    const admin = await prisma.admin.upsert({
+      where: { email: ADMIN_EMAIL },
+      update: {
+        passwordHash,
+        name: ADMIN_NAME,
+      },
+      create: {
+        email: ADMIN_EMAIL,
+        passwordHash,
+        name: ADMIN_NAME,
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        updatedAt: true,
+      },
+    });
+
+    console.log("Seeded admin:", admin);
+  } else {
+    console.log("Admin already exists; skipping admin reset (--if-empty).");
+  }
 
   await prisma.navbarConfig.upsert({
     where: { id: 1 },

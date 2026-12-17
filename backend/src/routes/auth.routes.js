@@ -14,14 +14,43 @@ const router = express.Router();
 const DUMMY_HASH =
   "$2b$12$C6UzMDM.H6dfI/f/IKcEe.6R9X1wQ6H4S5xY2zD4K3Q1wP7z3w8y2";
 
-function getCookieOptions() {
-  return {
+function isSecureRequest(req) {
+  const forwardedProto = String(req.headers["x-forwarded-proto"] || "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  return Boolean(req.secure || forwardedProto === "https");
+}
+
+function getCookieOptions(req, includeMaxAge = true) {
+  const sameSiteEnv = (process.env.COOKIE_SAME_SITE || "lax")
+    .trim()
+    .toLowerCase();
+  const sameSite = ["lax", "strict", "none"].includes(sameSiteEnv)
+    ? sameSiteEnv
+    : "lax";
+
+  let secure;
+  if (process.env.COOKIE_SECURE === "true") {
+    secure = true;
+  } else if (process.env.COOKIE_SECURE === "false") {
+    secure = sameSite === "none";
+  } else {
+    secure = sameSite === "none" ? true : isSecureRequest(req);
+  }
+
+  const options = {
     httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    sameSite,
+    secure,
     path: "/",
   };
+
+  if (includeMaxAge) {
+    options.maxAge = 7 * 24 * 60 * 60 * 1000;
+  }
+
+  return options;
 }
 
 /**
@@ -62,7 +91,7 @@ router.post("/login", async (req, res) => {
     { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
   );
 
-  res.cookie(COOKIE_NAME, token, getCookieOptions());
+  res.cookie(COOKIE_NAME, token, getCookieOptions(req, true));
 
   return res.status(200).json({
     admin: {
@@ -77,13 +106,8 @@ router.post("/login", async (req, res) => {
  * POST /api/auth/logout
  * Clears the admin session cookie.
  */
-router.post("/logout", (_req, res) => {
-  res.clearCookie(COOKIE_NAME, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-  });
+router.post("/logout", (req, res) => {
+  res.clearCookie(COOKIE_NAME, getCookieOptions(req, false));
   return res.status(200).json({ ok: true });
 });
 
