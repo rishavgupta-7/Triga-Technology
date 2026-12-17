@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.flip-char {
+  display: inline-block;
+  transform-style: preserve-3d;
+  transform-origin: center center;
+  animation: flip-char-rotate var(--flip-duration, 2.2s)
+    cubic-bezier(0.45, 0.05, 0.55, 0.95) var(--flip-delay, 0s)
+    var(--flip-iteration, infinite);
+  will-change: transform;
+}
+
+@keyframes flip-char-rotate {
+  0% {
+    transform: rotateX(0deg);
+  }
+  35% {
+    transform: rotateX(360deg);
+  }
+  100% {
+    transform: rotateX(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-char {
+    animation: none;
+  }
+}

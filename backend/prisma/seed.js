@@ -1,0 +1,157 @@
+require("dotenv/config");
+
+const bcrypt = require("bcryptjs");
+const { prisma, disconnectPrisma } = require("../src/lib/prisma");
+const { DEFAULT_NAVBAR_CONFIG } = require("../src/constants/defaultNavbar");
+const { DEFAULT_FIRST_SECTION_CONFIG } = require("../src/constants/defaultFirstSection");
+const { DEFAULT_SECOND_SECTION_CONFIG } = require("../src/constants/defaultSecondSection");
+const { DEFAULT_THIRD_SECTION_CONFIG } = require("../src/constants/defaultThirdSection");
+const { DEFAULT_FOURTH_SECTION_CONFIG } = require("../src/constants/defaultFourthSection");
+const { DEFAULT_SERVICES_PAGE_CONFIG } = require("../src/constants/defaultServicesPage");
+const { DEFAULT_CASE_STUDIES_CONFIG } = require("../src/constants/defaultCaseStudies");
+const { DEFAULT_ORDER_PAGE_CONFIG } = require("../src/constants/defaultOrderPage");
+const { DEFAULT_FOOTER_CONFIG } = require("../src/constants/defaultFooter");
+
+const ADMIN_EMAIL = "rishav.2002@triga.com";
+const ADMIN_PASSWORD = "password";
+const ADMIN_NAME = "Rishav";
+
+async function main() {
+  const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
+
+  // Ensure only this exact admin email exists in the Admin table.
+  await prisma.admin.deleteMany({
+    where: {
+      email: { not: ADMIN_EMAIL },
+    },
+  });
+
+  const admin = await prisma.admin.upsert({
+    where: { email: ADMIN_EMAIL },
+    update: {
+      passwordHash,
+      name: ADMIN_NAME,
+    },
+    create: {
+      email: ADMIN_EMAIL,
+      passwordHash,
+      name: ADMIN_NAME,
+    },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      updatedAt: true,
+    },
+  });
+
+  console.log("Seeded admin:", admin);
+
+  await prisma.navbarConfig.upsert({
+    where: { id: 1 },
+    update: {},
+    create: {
+      id: 1,
+      config: DEFAULT_NAVBAR_CONFIG,
+    },
+  });
+
+  console.log("Ensured default navbar config exists.");
+
+  await prisma.firstSectionConfig.upsert({
+    where: { id: 1 },
+    update: {},
+    create: {
+      id: 1,
+      config: DEFAULT_FIRST_SECTION_CONFIG,
+    },
+  });
+
+  console.log("Ensured default first section config exists.");
+
+  await prisma.secondSectionConfig.upsert({
+    where: { id: 1 },
+    update: {},
+    create: {
+      id: 1,
+      config: DEFAULT_SECOND_SECTION_CONFIG,
+    },
+  });
+
+  console.log("Ensured default second section config exists.");
+
+  await prisma.thirdSectionConfig.upsert({
+    where: { id: 1 },
+    update: {},
+    create: {
+      id: 1,
+      config: DEFAULT_THIRD_SECTION_CONFIG,
+    },
+  });
+
+  console.log("Ensured default third section config exists.");
+
+  await prisma.fourthSectionConfig.upsert({
+    where: { id: 1 },
+    update: {},
+    create: {
+      id: 1,
+      config: DEFAULT_FOURTH_SECTION_CONFIG,
+    },
+  });
+
+  console.log("Ensured default fourth section config exists.");
+
+  await prisma.servicesPageConfig.upsert({
+    where: { id: 1 },
+    update: {},
+    create: {
+      id: 1,
+      config: DEFAULT_SERVICES_PAGE_CONFIG,
+    },
+  });
+
+  console.log("Ensured default services page config exists.");
+
+  await prisma.caseStudiesConfig.upsert({
+    where: { id: 1 },
+    update: {},
+    create: {
+      id: 1,
+      config: DEFAULT_CASE_STUDIES_CONFIG,
+    },
+  });
+
+  console.log("Ensured default case studies config exists.");
+
+  await prisma.orderPageConfig.upsert({
+    where: { id: 1 },
+    update: {},
+    create: {
+      id: 1,
+      config: DEFAULT_ORDER_PAGE_CONFIG,
+    },
+  });
+
+  console.log("Ensured default order page config exists.");
+
+  await prisma.footerConfig.upsert({
+    where: { id: 1 },
+    update: {},
+    create: {
+      id: 1,
+      config: DEFAULT_FOOTER_CONFIG,
+    },
+  });
+
+  console.log("Ensured default footer config exists.");
+}
+
+main()
+  .catch((error) => {
+    console.error("Failed to seed admin:", error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await disconnectPrisma();
+  });

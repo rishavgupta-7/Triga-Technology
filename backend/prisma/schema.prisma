@@ -1,0 +1,108 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model NavbarConfig {
+  id        Int      @id @default(1)
+  config    Json
+  updatedAt DateTime @updatedAt
+}
+
+model FirstSectionConfig {
+  id        Int      @id @default(1)
+  config    Json
+  updatedAt DateTime @updatedAt
+}
+
+model SecondSectionConfig {
+  id        Int      @id @default(1)
+  config    Json
+  updatedAt DateTime @updatedAt
+}
+
+model ThirdSectionConfig {
+  id        Int      @id @default(1)
+  config    Json
+  updatedAt DateTime @updatedAt
+}
+
+model FourthSectionConfig {
+  id        Int      @id @default(1)
+  config    Json
+  updatedAt DateTime @updatedAt
+}
+
+model ServicesPageConfig {
+  id        Int      @id @default(1)
+  config    Json
+  updatedAt DateTime @updatedAt
+}
+
+model CaseStudiesConfig {
+  id        Int      @id @default(1)
+  config    Json
+  updatedAt DateTime @updatedAt
+}
+
+model ServiceOrder {
+  id           Int      @id @default(autoincrement())
+  fullName     String
+  email        String
+  phone        String   @default("")
+  serviceId    String
+  serviceTitle String   @default("")
+  budget       String
+  timeline     String
+  brief        String
+  status       String   @default("NEW")
+  adminNotes   String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model OrderPageConfig {
+  id        Int      @id @default(1)
+  config    Json
+  updatedAt DateTime @updatedAt
+}
+
+model NotificationSettings {
+  id             Int      @id @default(1)
+  primaryGmail   String   @default("")
+  secondaryEmail String   @default("")
+  thirdEmail     String   @default("")
+  senderGmail    String   @default("")
+  smtpPass       String   @default("")
+  enabled        Boolean  @default(true)
+  updatedAt      DateTime @updatedAt
+}
+
+model FooterConfig {
+  id        Int      @id @default(1)
+  config    Json
+  updatedAt DateTime @updatedAt
+}

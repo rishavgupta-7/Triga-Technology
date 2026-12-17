@@ -1,0 +1,17 @@
+# Environment variables (keep secrets out of git)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Dependencies & build artifacts
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+
+# Logs & OS files
+logs/
+*.log
+.DS_Store
