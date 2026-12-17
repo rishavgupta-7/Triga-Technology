@@ -2288,7 +2288,7 @@ export function ServicesShowcase({
               : '-translate-y-11 opacity-0'
         }`}
       >
-        <span className="block whitespace-nowrap text-current text-[clamp(3.25rem,18.5cqw,17rem)] font-extrabold leading-[0.85] tracking-[-0.02em]">
+        <span className="block whitespace-nowrap text-current text-[42px] sm:text-[clamp(5.5rem,18.5cqw,17rem)] font-extrabold leading-[0.85] tracking-[-0.02em]">
           {heroTitle}
         </span>
       </div>

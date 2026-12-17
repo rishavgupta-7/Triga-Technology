@@ -411,7 +411,7 @@ export function OrderServicePage({
           )}
 
           {config.heading && (
-            <h1 className="mt-4 text-[2.2rem] font-extrabold tracking-[-0.03em] text-[#111329] sm:text-[3rem]">
+            <h1 className="mt-4 text-[42px] leading-[1.08] font-extrabold tracking-[-0.03em] text-[#111329] sm:text-[3rem]">
               {config.heading}
             </h1>
           )}

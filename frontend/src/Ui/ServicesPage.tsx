@@ -461,7 +461,7 @@ export function ServicesPage({ onGetQuote, className = "" }: ServicesPageProps) 
             {config.heading && (
               <h1
                 style={{ color: config.headingColor || "#111329" }}
-                className="mt-5 text-[2.1rem] font-extrabold tracking-[-0.03em] sm:text-[2.65rem]"
+                className="mt-5 text-[42px] leading-[1.08] font-extrabold tracking-[-0.03em] sm:text-[2.65rem]"
               >
                 {config.heading}
               </h1>

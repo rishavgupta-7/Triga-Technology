@@ -807,7 +807,7 @@ export function TrigaTestimonials({
           {heading && (
             <h2
               style={{ color: textColor }}
-              className="m-0 text-[clamp(2.25rem,5.2vw,4.25rem)] font-extrabold leading-[1.02] tracking-[-0.03em]"
+              className="m-0 text-[42px] sm:text-[clamp(2.25rem,5.2vw,4.25rem)] font-extrabold leading-[1.02] tracking-[-0.03em]"
             >
               {heading}
             </h2>

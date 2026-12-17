@@ -359,7 +359,7 @@ export function ProjectCaseStudyPage({
                 </span>
               )}
 
-              <h1 className="mt-4 text-[2rem] font-extrabold leading-[1.12] tracking-[-0.025em] text-[#111329] sm:text-[2.6rem] xl:text-[2.85rem]">
+              <h1 className="mt-4 text-[42px] font-extrabold leading-[1.08] tracking-[-0.025em] text-[#111329] sm:text-[2.6rem] xl:text-[2.85rem]">
                 {activeProject.title}
               </h1>
 

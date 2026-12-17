@@ -358,7 +358,7 @@ export function HeroSection({
             )}
 
             {/* Hero Heading */}
-            <h1 className="text-[2.6rem] sm:text-[3.35rem] xl:text-[4.2rem] 2xl:text-[4.5rem] font-extrabold tracking-[-0.03em] leading-[1.07] text-[#16162c] mb-5">
+            <h1 className="text-[42px] sm:text-[3.35rem] xl:text-[4.2rem] 2xl:text-[4.5rem] font-extrabold tracking-[-0.03em] leading-[1.07] text-[#16162c] mb-5">
               {headingLines.map((line, idx) => (
                 <React.Fragment key={idx}>
                   {idx > 0 && <br />}
