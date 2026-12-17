@@ -1,7 +1,22 @@
+const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const { prisma } = require("../lib/prisma");
 
 const COOKIE_NAME = "triga_admin_token";
+
+/**
+ * Derives a short non-reversible version tag from the stored password hash so
+ * changing ADMIN_PASSWORD invalidates previously issued admin JWT sessions.
+ * @param {string} passwordHash
+ * @returns {string}
+ */
+function getPasswordVersion(passwordHash) {
+  return crypto
+    .createHash("sha256")
+    .update(String(passwordHash || ""))
+    .digest("hex")
+    .slice(0, 16);
+}
 
 /**
  * Reads JWT_SECRET from environment, failing explicitly if missing.
@@ -55,15 +70,25 @@ async function requireAdmin(req, res, next) {
         id: true,
         email: true,
         name: true,
+        passwordHash: true,
         createdAt: true,
       },
     });
 
-    if (!admin || admin.email !== payload.email) {
+    if (
+      !admin ||
+      admin.email !== payload.email ||
+      payload.pwdv !== getPasswordVersion(admin.passwordHash)
+    ) {
       return res.status(401).json({ error: "Admin session is no longer valid." });
     }
 
-    req.admin = admin;
+    req.admin = {
+      id: admin.id,
+      email: admin.email,
+      name: admin.name,
+      createdAt: admin.createdAt,
+    };
     return next();
   } catch {
     return res.status(401).json({ error: "Invalid or expired session." });
@@ -73,5 +98,6 @@ async function requireAdmin(req, res, next) {
 module.exports = {
   COOKIE_NAME,
   getJwtSecret,
+  getPasswordVersion,
   requireAdmin,
 };

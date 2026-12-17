@@ -17,54 +17,83 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const ADMIN_NAME = (process.env.ADMIN_NAME || "Admin").trim() || "Admin";
 const SEED_IF_EMPTY = process.argv.includes("--if-empty");
 
-async function main() {
-  const existingAdminCount = SEED_IF_EMPTY ? await prisma.admin.count() : 0;
-
-  if (!SEED_IF_EMPTY || existingAdminCount === 0) {
-    if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
-      if (SEED_IF_EMPTY) {
+async function syncAdminFromEnv() {
+  if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
+    if (SEED_IF_EMPTY) {
+      const existingAdminCount = await prisma.admin.count();
+      if (existingAdminCount > 0) {
+        console.warn(
+          "ADMIN_EMAIL or ADMIN_PASSWORD environment variable is not set; keeping existing admin account."
+        );
+      } else {
         console.warn(
           "ADMIN_EMAIL or ADMIN_PASSWORD environment variable is not set; skipping initial admin creation."
         );
-      } else {
-        throw new Error(
-          "ADMIN_EMAIL and ADMIN_PASSWORD environment variables are required to seed the admin account."
-        );
       }
-    } else {
-      const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
-
-      // Ensure only this exact admin email exists in the Admin table.
-      await prisma.admin.deleteMany({
-        where: {
-          email: { not: ADMIN_EMAIL },
-        },
-      });
-
-      const admin = await prisma.admin.upsert({
-        where: { email: ADMIN_EMAIL },
-        update: {
-          passwordHash,
-          name: ADMIN_NAME,
-        },
-        create: {
-          email: ADMIN_EMAIL,
-          passwordHash,
-          name: ADMIN_NAME,
-        },
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          updatedAt: true,
-        },
-      });
-
-      console.log("Seeded admin:", admin);
+      return;
     }
-  } else {
-    console.log("Admin already exists; skipping admin reset (--if-empty).");
+
+    throw new Error(
+      "ADMIN_EMAIL and ADMIN_PASSWORD environment variables are required to seed the admin account."
+    );
   }
+
+  const existingAdmins = await prisma.admin.findMany({
+    orderBy: { id: "asc" },
+  });
+
+  const matchingAdmin = existingAdmins.find(
+    (admin) => admin.email === ADMIN_EMAIL
+  );
+  const passwordMatches = matchingAdmin
+    ? await bcrypt.compare(ADMIN_PASSWORD, matchingAdmin.passwordHash)
+    : false;
+
+  if (
+    existingAdmins.length === 1 &&
+    matchingAdmin &&
+    passwordMatches &&
+    (matchingAdmin.name || "") === ADMIN_NAME
+  ) {
+    console.log("Admin account already matches environment variables.");
+    return;
+  }
+
+  const passwordHash = passwordMatches
+    ? matchingAdmin.passwordHash
+    : await bcrypt.hash(ADMIN_PASSWORD, 12);
+
+  // Ensure only this exact admin email exists in the Admin table.
+  await prisma.admin.deleteMany({
+    where: {
+      email: { not: ADMIN_EMAIL },
+    },
+  });
+
+  const admin = await prisma.admin.upsert({
+    where: { email: ADMIN_EMAIL },
+    update: {
+      passwordHash,
+      name: ADMIN_NAME,
+    },
+    create: {
+      email: ADMIN_EMAIL,
+      passwordHash,
+      name: ADMIN_NAME,
+    },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      updatedAt: true,
+    },
+  });
+
+  console.log("Synced admin from environment:", admin);
+}
+
+async function main() {
+  await syncAdminFromEnv();
 
   await prisma.navbarConfig.upsert({
     where: { id: 1 },

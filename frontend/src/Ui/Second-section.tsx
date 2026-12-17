@@ -464,10 +464,10 @@ export function ServicesShowcase({
     };
 
     const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const lowPowerDevice =
-      RM ||
-      window.matchMedia('(max-width: 900px)').matches ||
-      (navigator.hardwareConcurrency ?? 8) <= 4;
+    const isMobileViewport = window.matchMedia('(max-width: 900px)').matches;
+    const lowPowerDevice = RM || (navigator.hardwareConcurrency ?? 8) <= 2;
+    const useShadows = !RM && !isMobileViewport && !lowPowerDevice;
+    const getTargetPixelRatio = () => Math.min(window.devicePixelRatio || 1, RM ? 1 : 2);
     const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
     class Spring {
@@ -535,7 +535,12 @@ export function ServicesShowcase({
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: !lowPowerDevice, alpha: true });
+      renderer = new THREE.WebGLRenderer({
+        canvas: canvasEl,
+        antialias: !RM,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
     } catch (err) {
       console.warn('ServicesShowcase: WebGL renderer creation failed', err);
       const fail = document.createElement('div');
@@ -550,11 +555,11 @@ export function ServicesShowcase({
 
     const dims = { w: 0, h: 0 };
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, lowPowerDevice ? 1 : 1.25));
+    renderer.setPixelRatio(getTargetPixelRatio());
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.92;
-    renderer.shadowMap.enabled = !lowPowerDevice;
+    renderer.shadowMap.enabled = useShadows;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     const ANISO = renderer.capabilities.getMaxAnisotropy();
 
@@ -595,16 +600,18 @@ export function ServicesShowcase({
     scene.add(hemi);
     const key = new THREE.DirectionalLight(0xffffff, 0.82);
     key.position.set(3.5, 5, 6);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
-    key.shadow.camera.left = -4;
-    key.shadow.camera.right = 4;
-    key.shadow.camera.top = 4;
-    key.shadow.camera.bottom = -4;
-    key.shadow.camera.near = 1;
-    key.shadow.camera.far = 20;
-    key.shadow.bias = -0.0004;
-    key.shadow.normalBias = 0.02;
+    key.castShadow = useShadows;
+    if (useShadows) {
+      key.shadow.mapSize.set(2048, 2048);
+      key.shadow.camera.left = -4;
+      key.shadow.camera.right = 4;
+      key.shadow.camera.top = 4;
+      key.shadow.camera.bottom = -4;
+      key.shadow.camera.near = 1;
+      key.shadow.camera.far = 20;
+      key.shadow.bias = -0.0004;
+      key.shadow.normalBias = 0.02;
+    }
     scene.add(key);
     const fillLight = new THREE.DirectionalLight(0xa9b6ff, 0.2);
     fillLight.position.set(-4, 1, 4);
@@ -620,6 +627,9 @@ export function ServicesShowcase({
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = ANISO;
+      t.generateMipmaps = true;
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      t.magFilter = THREE.LinearFilter;
       return t;
     }
 
@@ -633,6 +643,9 @@ export function ServicesShowcase({
           if (cancelled) return;
           t.colorSpace = THREE.SRGBColorSpace;
           t.anisotropy = ANISO;
+          t.generateMipmaps = true;
+          t.minFilter = THREE.LinearMipmapLinearFilter;
+          t.magFilter = THREE.LinearFilter;
           material.map = t;
           material.needsUpdate = true;
         },
@@ -998,8 +1011,8 @@ export function ServicesShowcase({
       T = 0.34,
       CT = 0.032,
       OV = 0.05;
-    const PAGE_N = lowPowerDevice ? 6 : 10,
-      BACK_PAGE_N = lowPowerDevice ? 3 : 5,
+    const PAGE_N = isMobileViewport || lowPowerDevice ? 6 : 10,
+      BACK_PAGE_N = isMobileViewport || lowPowerDevice ? 3 : 5,
       PW = W - 0.02,
       PH = H - 0.02;
     const BLOCK_D = 0.245,
@@ -1326,7 +1339,7 @@ export function ServicesShowcase({
     function computeSlots() {
       const a = dims.w / Math.max(1, dims.h);
       const portrait = a < 0.85;
-      const fit = portrait ? clamp(a / 1.08, 0.38, 0.74) : clamp(a / 1.62, 0.52, 1);
+      const fit = portrait ? clamp(a / 1.08, 0.42, 0.76) : clamp(a / 1.62, 0.52, 1);
       const rootY = 0.08;
       bookRoot.scale.setScalar(fit);
       bookRoot.position.y = rootY;
@@ -1334,9 +1347,9 @@ export function ServicesShowcase({
 
       SLOTS.hero = SLOTS.portrait
         ? [
-            { p: [-1.36, -0.58, -0.12], r: [-0.045, 0.4, 0.185], s: 1.12 },
-            { p: [0.2, -0.36, 0.6], r: [-0.05, -0.1, -0.035], s: 1.2 },
-            { p: [1.62, -0.62, -0.34], r: [-0.045, -0.42, -0.17], s: 1.12 },
+            { p: [-1.34, -0.52, -0.12], r: [-0.045, 0.4, 0.185], s: 1.08 },
+            { p: [0, -0.32, 0.6], r: [-0.05, -0.08, -0.025], s: 1.16 },
+            { p: [1.34, -0.54, -0.3], r: [-0.045, -0.42, -0.17], s: 1.08 },
           ]
         : [
             { p: [-2.05, -0.42, -0.12], r: [-0.045, 0.4, 0.185], s: 1.22 },
@@ -1358,7 +1371,7 @@ export function ServicesShowcase({
         const freeBot = Math.max(dims.h - panelH - gap, freeTop + 140);
         const midPx = (freeTop + freeBot) / 2;
         const T13 = 0.23087,
-          camZp = 9.9,
+          camZp = 10.4,
           zw = 0.8 * fit;
         const yw = 0.1 + (1 - (2 * midPx) / dims.h) * T13 * (camZp - zw);
         const availW = (((freeBot - freeTop) * 0.92) / dims.h) * 2 * T13 * (camZp - zw);
@@ -1978,14 +1991,14 @@ export function ServicesShowcase({
     let rafId = 0;
     let isInViewport = true;
     let lastFrameTime = 0;
-    const frameInterval = 1000 / (lowPowerDevice ? 20 : 30);
+    const frameInterval = RM ? 1000 / 24 : 0;
     function animate(timestamp = performance.now()) {
       if (cancelled || !isInViewport || document.hidden) {
         rafId = 0;
         return;
       }
       rafId = requestAnimationFrame(animate);
-      if (timestamp - lastFrameTime < frameInterval) return;
+      if (frameInterval > 0 && timestamp - lastFrameTime < frameInterval) return;
       lastFrameTime = timestamp;
       timer.update(timestamp);
       const dt = Math.min(timer.getDelta(), 0.05);
@@ -2048,11 +2061,16 @@ export function ServicesShowcase({
       if (!rafId && !cancelled && isInViewport && !document.hidden) animate();
     }
 
-    function relayout() {
+    function relayout(force = false) {
       const r = root!.getBoundingClientRect();
-      dims.w = Math.max(1, Math.round(r.width));
-      dims.h = Math.max(1, Math.round(r.height));
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, lowPowerDevice ? 1 : 1.25));
+      const nextW = Math.max(1, Math.round(r.width));
+      const nextH = Math.max(1, Math.round(r.height));
+      if (!force && Math.abs(nextW - dims.w) < 2 && Math.abs(nextH - dims.h) < 2) {
+        return;
+      }
+      dims.w = nextW;
+      dims.h = nextH;
+      renderer.setPixelRatio(getTargetPixelRatio());
       renderer.setSize(dims.w, dims.h);
       camera.aspect = dims.w / dims.h;
       camera.updateProjectionMatrix();
@@ -2061,7 +2079,7 @@ export function ServicesShowcase({
       camTo(state.mode === 'detail' || state.mode === 'opening' ? 'detail' : 'hero');
     }
 
-    relayout();
+    relayout(true);
     currentWindow.forEach((bi, i) => {
       const b = folioInstances[bi];
       const slot = SLOTS.hero[i];
@@ -2109,16 +2127,11 @@ export function ServicesShowcase({
     const onWindowResize = () => relayout();
     let orientationTimeout: ReturnType<typeof setTimeout> | null = null;
     const onOrientation = () => {
-      relayout();
-      orientationTimeout = setT(relayout, 250);
+      relayout(true);
+      orientationTimeout = setT(() => relayout(true), 250);
     };
     window.addEventListener('resize', onWindowResize);
     window.addEventListener('orientationchange', onOrientation);
-    let visualViewportHandler: (() => void) | null = null;
-    if (window.visualViewport) {
-      visualViewportHandler = () => relayout();
-      window.visualViewport.addEventListener('resize', visualViewportHandler);
-    }
     const ro = new ResizeObserver(() => relayout());
     ro.observe(root);
 
@@ -2134,9 +2147,6 @@ export function ServicesShowcase({
       ro.disconnect();
       window.removeEventListener('resize', onWindowResize);
       window.removeEventListener('orientationchange', onOrientation);
-      if (visualViewportHandler && window.visualViewport) {
-        window.visualViewport.removeEventListener('resize', visualViewportHandler);
-      }
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', cancelPointer as any);
       root.removeEventListener('keydown', onKeydown);
@@ -2221,8 +2231,8 @@ export function ServicesShowcase({
         'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--bs-peri)]',
         'transition-colors duration-500 ease-out',
         uiMode === 'hero'
-          ? 'min-h-[520px] sm:min-h-[620px] md:min-h-[820px] lg:min-h-[900px] bg-[var(--bs-bg-light)] text-[var(--bs-fg-light)]'
-          : 'min-h-[720px] md:min-h-[820px] lg:min-h-[900px] bg-[var(--bs-navy)] text-[var(--bs-cream)]',
+          ? 'min-h-[540px] sm:min-h-[620px] md:min-h-[820px] lg:min-h-[900px] bg-[var(--bs-bg-light)] text-[var(--bs-fg-light)]'
+          : 'min-h-[680px] md:min-h-[820px] lg:min-h-[900px] bg-[var(--bs-navy)] text-[var(--bs-cream)]',
         className,
       )}
       style={themeVars}
@@ -2244,7 +2254,7 @@ export function ServicesShowcase({
               : '-translate-y-11 opacity-0'
         }`}
       >
-        <span className="block whitespace-nowrap text-current text-[clamp(4.5rem,20.5cqw,17rem)] font-extrabold leading-[0.85] tracking-[-0.02em]">
+        <span className="block whitespace-nowrap text-current text-[clamp(3.25rem,18.5cqw,17rem)] font-extrabold leading-[0.85] tracking-[-0.02em]">
           {heroTitle}
         </span>
       </div>
@@ -2289,7 +2299,7 @@ export function ServicesShowcase({
             type="button"
             aria-label="Previous service"
             onClick={() => shiftCarouselRef.current(-1)}
-            className={`absolute left-3 top-1/2 z-30 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bs-cream)]/95 text-[var(--bs-navy)] shadow-lg transition-all duration-300 hover:scale-105 hover:bg-[var(--bs-cream)] @min-[768px]:left-6 @min-[768px]:h-12 @min-[768px]:w-12 cursor-pointer ${
+            className={`absolute left-3 top-1/2 @max-[760px]:top-[58%] z-30 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bs-cream)]/95 text-[var(--bs-navy)] shadow-lg transition-all duration-300 hover:scale-105 hover:bg-[var(--bs-cream)] @min-[768px]:left-6 @min-[768px]:h-12 @min-[768px]:w-12 cursor-pointer ${
               uiMode === 'hero' ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
             }`}
           >
@@ -2299,7 +2309,7 @@ export function ServicesShowcase({
             type="button"
             aria-label="Next service"
             onClick={() => shiftCarouselRef.current(1)}
-            className={`absolute right-3 top-1/2 z-30 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bs-cream)]/95 text-[var(--bs-navy)] shadow-lg transition-all duration-300 hover:scale-105 hover:bg-[var(--bs-cream)] @min-[768px]:right-6 @min-[768px]:h-12 @min-[768px]:w-12 cursor-pointer ${
+            className={`absolute right-3 top-1/2 @max-[760px]:top-[58%] z-30 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bs-cream)]/95 text-[var(--bs-navy)] shadow-lg transition-all duration-300 hover:scale-105 hover:bg-[var(--bs-cream)] @min-[768px]:right-6 @min-[768px]:h-12 @min-[768px]:w-12 cursor-pointer ${
               uiMode === 'hero' ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
             }`}
           >

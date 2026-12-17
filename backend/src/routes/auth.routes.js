@@ -5,6 +5,7 @@ const { prisma } = require("../lib/prisma");
 const {
   COOKIE_NAME,
   getJwtSecret,
+  getPasswordVersion,
   requireAdmin,
 } = require("../middleware/auth.middleware");
 
@@ -86,7 +87,12 @@ router.post("/login", async (req, res) => {
   }
 
   const token = jwt.sign(
-    { sub: admin.id, email: admin.email, role: "admin" },
+    {
+      sub: admin.id,
+      email: admin.email,
+      role: "admin",
+      pwdv: getPasswordVersion(admin.passwordHash),
+    },
     getJwtSecret(),
     { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
   );

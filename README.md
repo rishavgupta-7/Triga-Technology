@@ -65,3 +65,5 @@ The Express server automatically serves the built Vite bundle (`frontend/dist`),
    - `ADMIN_EMAIL` = *(your admin login email / Gmail for `/sah`)*
    - `ADMIN_PASSWORD` = *(your admin login password)*
    - *(Optional)* `ADMIN_NAME` = *(display name in Admin Panel, default: `Admin`)*
+
+Whenever you update `ADMIN_EMAIL`, `ADMIN_PASSWORD`, or `ADMIN_NAME` in Render's Environment Variables, Render restarts the service and automatically syncs your admin login credentials in PostgreSQL (and invalidates old sessions if the email or password changed).

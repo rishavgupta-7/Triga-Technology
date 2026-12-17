@@ -197,14 +197,20 @@ export function WaveGridBackground({
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
 
-    const boxSize = 0.8;
-    const spacing = 0.815;
-    const gridBounds = gridSize * spacing;
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isMobileOrTouch = window.matchMedia("(max-width: 768px), (pointer: coarse)").matches;
+    const effectiveGridSize = isMobileOrTouch ? Math.min(gridSize, 24) : gridSize;
+    const cellScale = gridSize / effectiveGridSize;
+    const boxSize = 0.8 * cellScale;
+    const spacing = 0.815 * cellScale;
+    const gridBounds = effectiveGridSize * spacing;
+    const useShadows = !isMobileOrTouch && !prefersReducedMotion;
+    const useComposer = !isMobileOrTouch && !prefersReducedMotion;
 
     const getSize = () => ({
       width: container.clientWidth || 1,
       height: container.clientHeight || 1,
-      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      pixelRatio: Math.min(window.devicePixelRatio || 1, isMobileOrTouch ? 1.5 : 2),
     });
 
     let size = getSize();
@@ -248,11 +254,13 @@ export function WaveGridBackground({
 
     const keyLight = new THREE.DirectionalLight(keyLightColor, 2.15);
     keyLight.position.set(-18, 14, 8);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.radius = 6;
-    keyLight.shadow.camera.near = 0.1;
-    keyLight.shadow.camera.far = 60;
+    keyLight.castShadow = useShadows;
+    if (useShadows) {
+      keyLight.shadow.mapSize.set(1024, 1024);
+      keyLight.shadow.radius = 6;
+      keyLight.shadow.camera.near = 0.1;
+      keyLight.shadow.camera.far = 60;
+    }
     keyLight.shadow.camera.left = -22;
     keyLight.shadow.camera.right = 22;
     keyLight.shadow.camera.top = 22;
@@ -315,6 +323,7 @@ export function WaveGridBackground({
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
       const rect = container.getBoundingClientRect();
       if (
         !rect.width ||
@@ -403,7 +412,7 @@ export function WaveGridBackground({
       }
     };
 
-    const instanceCount = gridSize * gridSize;
+    const instanceCount = effectiveGridSize * effectiveGridSize;
     const geometry = new THREE.BoxGeometry(boxSize, 3, boxSize);
     const offsetAttr = new THREE.InstancedBufferAttribute(new Float32Array(instanceCount * 2), 2);
     geometry.setAttribute("aOffset", offsetAttr);
@@ -449,16 +458,18 @@ export function WaveGridBackground({
     };
 
     const mesh = new THREE.InstancedMesh(geometry, material, instanceCount);
-    mesh.customDepthMaterial = depthMaterial;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    if (useShadows) {
+      mesh.customDepthMaterial = depthMaterial;
+    }
+    mesh.castShadow = useShadows;
+    mesh.receiveShadow = useShadows;
     scene.add(mesh);
 
     const dummy = new THREE.Object3D();
-    const halfSpan = ((gridSize - 1) * spacing) / 2;
-    for (let ix = 0; ix < gridSize; ix++) {
-      for (let iz = 0; iz < gridSize; iz++) {
-        const index = ix * gridSize + iz;
+    const halfSpan = ((effectiveGridSize - 1) * spacing) / 2;
+    for (let ix = 0; ix < effectiveGridSize; ix++) {
+      for (let iz = 0; iz < effectiveGridSize; iz++) {
+        const index = ix * effectiveGridSize + iz;
         const x = ix * spacing - halfSpan;
         const z = iz * spacing - halfSpan;
         dummy.position.set(x, 0, z);
@@ -470,39 +481,56 @@ export function WaveGridBackground({
     mesh.instanceMatrix.needsUpdate = true;
     offsetAttr.needsUpdate = true;
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: !isMobileOrTouch,
+      alpha: true,
+      powerPreference: "high-performance",
+    });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = useShadows;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.setClearColor("#dfe8ff");
     renderer.setSize(size.width, size.height);
     renderer.setPixelRatio(size.pixelRatio);
 
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-
+    const composer = useComposer ? new EffectComposer(renderer) : null;
     const vignettePass = new ShaderPass(VignetteAberrationShader);
     if (vignettePass.uniforms.uEdgeTint) {
       vignettePass.uniforms.uEdgeTint.value.set(vignetteTint);
     }
-    if (vignette) {
-      composer.addPass(vignettePass);
+    if (composer) {
+      composer.addPass(new RenderPass(scene, camera));
+      if (vignette) {
+        composer.addPass(vignettePass);
+      }
+      composer.addPass(new OutputPass());
+      composer.setSize(size.width, size.height);
+      composer.setPixelRatio(size.pixelRatio);
     }
-    composer.addPass(new OutputPass());
-    composer.setSize(size.width, size.height);
-    composer.setPixelRatio(size.pixelRatio);
 
     const handleResize = () => {
-      size = getSize();
+      const next = getSize();
+      if (
+        Math.abs(next.width - size.width) < 2 &&
+        Math.abs(next.height - size.height) < 2 &&
+        next.pixelRatio === size.pixelRatio
+      ) {
+        return;
+      }
+      size = next;
       camera.aspect = size.width / size.height;
       camera.updateProjectionMatrix();
       updateCameraDistance();
       updateCameraTransform(currentLook.x, currentLook.y);
       renderer.setSize(size.width, size.height);
       renderer.setPixelRatio(size.pixelRatio);
-      composer.setSize(size.width, size.height);
-      composer.setPixelRatio(size.pixelRatio);
+      if (composer) {
+        composer.setSize(size.width, size.height);
+        composer.setPixelRatio(size.pixelRatio);
+      }
     };
 
     const resizeObserver = new ResizeObserver(handleResize);
@@ -510,8 +538,24 @@ export function WaveGridBackground({
     window.addEventListener("resize", handleResize);
 
     const clock = new THREE.Clock();
-    renderer.setAnimationLoop(() => {
-      const dt = clock.getDelta();
+    let rafId = 0;
+    let isDisposed = false;
+    let isInViewport = true;
+    let lastFrameTime = 0;
+    const frameInterval = isMobileOrTouch ? 1000 / 30 : 0;
+
+    const renderFrame = (timestamp = performance.now()) => {
+      if (isDisposed || !isInViewport || document.hidden) {
+        rafId = 0;
+        return;
+      }
+      rafId = requestAnimationFrame(renderFrame);
+      if (frameInterval > 0 && timestamp - lastFrameTime < frameInterval) {
+        return;
+      }
+      lastFrameTime = timestamp;
+
+      const dt = Math.min(clock.getDelta(), 0.05);
       const props = livePropsRef.current;
 
       waveUniforms.uWaveSpeed.value = props.waveSpeed;
@@ -537,11 +581,50 @@ export function WaveGridBackground({
       currentLook.y += (targetLook.y - currentLook.y) * 0.04;
       updateCameraTransform(currentLook.x, currentLook.y);
 
-      composer.render();
-    });
+      if (composer) {
+        composer.render();
+      } else {
+        renderer.render(scene, camera);
+      }
+    };
+
+    const startLoop = () => {
+      if (!rafId && !isDisposed && isInViewport && !document.hidden) {
+        clock.getDelta();
+        rafId = requestAnimationFrame(renderFrame);
+      }
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const intersectionObserver = new IntersectionObserver(
+      ([entry]) => {
+        isInViewport = entry.isIntersecting;
+        if (isInViewport) startLoop();
+        else stopLoop();
+      },
+      { rootMargin: "220px" }
+    );
+    intersectionObserver.observe(container);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    startLoop();
 
     return () => {
-      renderer.setAnimationLoop(null);
+      isDisposed = true;
+      stopLoop();
+      intersectionObserver.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("pointerleave", resetPointer);
@@ -552,7 +635,7 @@ export function WaveGridBackground({
       hitPlane.geometry.dispose();
       hitPlane.material.dispose();
       trailTexture.dispose();
-      composer.dispose();
+      composer?.dispose();
       renderer.dispose();
     };
   }, [gridSize, vignette]);

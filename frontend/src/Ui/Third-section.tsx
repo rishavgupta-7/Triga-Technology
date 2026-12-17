@@ -209,6 +209,7 @@ interface AnimatedCardProps {
   project: ProjectItem;
   index: number;
   totalCards: number;
+  isMobile: boolean;
   smoothProgress: MotionValue<number>;
   showPrimaryButton: boolean;
   primaryButtonLabel: string;
@@ -221,26 +222,29 @@ interface AnimatedCardProps {
   onBuyService?: (project: ProjectItem) => void;
 }
 
-function buildCardKeyframes(index: number, totalCards: number) {
+function buildCardKeyframes(index: number, totalCards: number, isMobile: boolean) {
   const steps: number[] = [];
   const yValues: number[] = [];
   const scaleValues: number[] = [];
   const numTransitions = Math.max(totalCards - 1, 1);
+  const entryY = isMobile ? 720 : 900;
+  const stackStepY = isMobile ? 22 : 48;
+  const scaleStep = isMobile ? 0.032 : 0.038;
 
   for (let step = 0; step <= numTransitions; step++) {
     const progress = step / numTransitions;
     steps.push(progress);
 
     if (step < index) {
-      yValues.push(900);
+      yValues.push(entryY);
       scaleValues.push(1);
     } else if (step === index) {
       yValues.push(0);
       scaleValues.push(1);
     } else {
       const stackDepth = step - index;
-      yValues.push(-stackDepth * 48);
-      scaleValues.push(1 - stackDepth * 0.038);
+      yValues.push(-stackDepth * stackStepY);
+      scaleValues.push(1 - stackDepth * scaleStep);
     }
   }
 
@@ -261,13 +265,13 @@ function buildCardKeyframes(index: number, totalCards: number) {
   for (let i = 0; i < steps.length; i++) {
     if (steps[i] < entryStart) {
       fullSteps.push(steps[i]);
-      fullY.push(900);
+      fullY.push(entryY);
       fullScale.push(1);
     }
   }
 
   fullSteps.push(entryStart);
-  fullY.push(900);
+  fullY.push(entryY);
   fullScale.push(1);
 
   for (let i = 0; i < steps.length; i++) {
@@ -289,6 +293,7 @@ function AnimatedCard({
   project,
   index,
   totalCards,
+  isMobile,
   smoothProgress,
   showPrimaryButton,
   primaryButtonLabel,
@@ -300,7 +305,7 @@ function AnimatedCard({
   defaultTextColor,
   onBuyService,
 }: AnimatedCardProps) {
-  const keyframes = buildCardKeyframes(index, totalCards);
+  const keyframes = buildCardKeyframes(index, totalCards, isMobile);
   const y = useTransform(smoothProgress, keyframes.steps, keyframes.y);
   const scale = useTransform(smoothProgress, keyframes.steps, keyframes.scale);
 
@@ -321,12 +326,10 @@ function AnimatedCard({
         zIndex: 700 + index * 10,
         transformOrigin: "center top",
         willChange: "transform",
-        backfaceVisibility: "hidden",
-        transformStyle: "preserve-3d",
       }}
       className="absolute inset-x-0 top-0 w-full select-none"
     >
-      <article className="group relative box-border w-full pt-14">
+      <article className="group relative box-border w-full pt-12 sm:pt-14">
         <div
           style={{ backgroundColor: project.color, color: cardTextColor }}
           className="absolute left-0 top-0 flex h-12 w-48 items-center rounded-t-2xl px-4 text-sm font-semibold tracking-tight shadow-[inset_0_-1px_0_rgba(0,0,0,0.04)] sm:h-14 sm:w-64 sm:px-6 sm:text-base"
@@ -336,19 +339,19 @@ function AnimatedCard({
 
         <div
           style={{ backgroundColor: project.color, color: cardTextColor }}
-          className="relative grid min-h-[28rem] grid-cols-1 items-center gap-6 overflow-hidden rounded-b-2xl rounded-tr-2xl p-6 shadow-[0_4px_8px_-4px_rgba(0,0,0,0.12),inset_0_-2px_4px_-2px_rgba(0,0,0,0.25)] sm:p-8 md:min-h-[33rem] md:grid-cols-[minmax(0,1.12fr)_minmax(16rem,0.88fr)] md:gap-14 md:p-8"
+          className="relative grid min-h-[24rem] grid-cols-1 items-center gap-4 overflow-hidden rounded-b-2xl rounded-tr-2xl p-4 shadow-[0_4px_8px_-4px_rgba(0,0,0,0.12),inset_0_-2px_4px_-2px_rgba(0,0,0,0.25)] sm:gap-6 sm:p-8 md:min-h-[33rem] md:grid-cols-[minmax(0,1.12fr)_minmax(16rem,0.88fr)] md:gap-14 md:p-8"
         >
-          <div className="z-10 flex flex-col items-start gap-4">
-            <h3 className="m-0 text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
+          <div className="z-10 flex flex-col items-start gap-2.5 sm:gap-4">
+            <h3 className="m-0 text-xl font-bold leading-tight tracking-tight sm:text-3xl">
               {project.title}
             </h3>
 
-            <p className="m-0 text-base font-normal leading-relaxed tracking-normal opacity-80 sm:text-lg">
+            <p className="m-0 text-sm font-normal leading-relaxed tracking-normal opacity-80 line-clamp-3 sm:line-clamp-none sm:text-lg">
               {project.description}
             </p>
 
             {(showPrimaryButton || showSecondaryButton) && (
-              <div className="mt-2 flex flex-wrap items-center gap-3">
+              <div className="mt-1 flex flex-wrap items-center gap-2.5 sm:mt-2 sm:gap-3">
                 {showPrimaryButton && (
                   <a
                     href={primaryHref}
@@ -374,7 +377,7 @@ function AnimatedCard({
                       backgroundColor: primaryButtonBg,
                       color: primaryButtonTextColor,
                     }}
-                    className="inline-flex cursor-pointer items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold no-underline transition-transform duration-200 hover:-translate-y-0.5 hover:brightness-110"
+                    className="inline-flex cursor-pointer items-center justify-center rounded-full px-4 py-2 text-xs font-semibold no-underline transition-transform duration-200 hover:-translate-y-0.5 hover:brightness-110 sm:px-5 sm:py-2.5 sm:text-sm"
                   >
                     {primaryLabel}
                   </a>
@@ -400,7 +403,7 @@ function AnimatedCard({
                           navigateHref(secondaryHref);
                         }
                       }}
-                      className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#16162c]/25 bg-white/85 px-5 py-2.5 text-sm font-semibold text-[#16162c] no-underline backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-white"
+                      className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#16162c]/25 bg-white/95 px-4 py-2 text-xs font-semibold text-[#16162c] no-underline transition-transform duration-200 hover:-translate-y-0.5 hover:bg-white sm:px-5 sm:py-2.5 sm:text-sm"
                     >
                       {secondaryLabel}
                     </a>
@@ -411,7 +414,7 @@ function AnimatedCard({
                         e.stopPropagation();
                         onBuyService?.(project);
                       }}
-                      className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#16162c]/25 bg-white/85 px-5 py-2.5 text-sm font-semibold text-[#16162c] backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-white"
+                      className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#16162c]/25 bg-white/95 px-4 py-2 text-xs font-semibold text-[#16162c] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-white sm:px-5 sm:py-2.5 sm:text-sm"
                     >
                       {secondaryLabel}
                     </button>
@@ -420,14 +423,14 @@ function AnimatedCard({
             )}
           </div>
 
-          <div className="relative h-60 w-full overflow-hidden rounded-xl bg-white/25 sm:h-72 md:h-96 lg:h-[25rem]">
+          <div className="relative h-44 w-full overflow-hidden rounded-xl bg-white/25 sm:h-72 md:h-96 lg:h-[25rem]">
             {project.image ? (
               <img
                 src={project.image}
                 alt={project.title}
                 decoding="async"
-                loading={index === 0 ? "eager" : "lazy"}
-                className="block h-full w-full rounded-xl object-cover transition-transform duration-500 will-change-transform group-hover:scale-105"
+                loading="eager"
+                className="block h-full w-full rounded-xl object-cover transition-transform duration-500 md:group-hover:scale-105"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center rounded-xl border border-black/10 text-xs font-semibold opacity-60">
@@ -528,12 +531,39 @@ export function ScrollStackDeck({
   } = config;
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(max-width: 767px)").matches
+      : false
+  );
+  const [isTouchDevice, setIsTouchDevice] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(pointer: coarse)").matches
+      : false
+  );
+
+  useEffect(() => {
+    const mobileMq = window.matchMedia("(max-width: 767px)");
+    const touchMq = window.matchMedia("(pointer: coarse)");
+    const sync = () => {
+      setIsMobile(mobileMq.matches);
+      setIsTouchDevice(touchMq.matches);
+    };
+    sync();
+    mobileMq.addEventListener("change", sync);
+    touchMq.addEventListener("change", sync);
+    return () => {
+      mobileMq.removeEventListener("change", sync);
+      touchMq.removeEventListener("change", sync);
+    };
+  }, []);
+
   const hasIntroContent =
     showIntro &&
     Boolean(title || subtitle || (showScrollPill && scrollIndicatorText));
 
   useEffect(() => {
-    if (!enableLenis || container) return;
+    if (!enableLenis || container || isTouchDevice) return;
 
     const lenis = new Lenis({
       duration: 1.2,
@@ -556,7 +586,7 @@ export function ScrollStackDeck({
       cancelAnimationFrame(animationFrameId);
       lenis.destroy();
     };
-  }, [enableLenis, container]);
+  }, [enableLenis, container, isTouchDevice]);
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -565,11 +595,13 @@ export function ScrollStackDeck({
   });
 
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 120,
-    damping: 24,
+    stiffness: 180,
+    damping: 28,
     mass: 0.15,
-    restDelta: 0.0001,
+    restDelta: 0.0005,
   });
+
+  const deckProgress = isMobile || isTouchDevice ? scrollYProgress : smoothProgress;
 
   return (
     <div
@@ -582,7 +614,7 @@ export function ScrollStackDeck({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0"
         >
-          <div className="sticky top-0 h-screen w-full overflow-hidden">
+          <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
             <PastelWaveSectionBackground />
           </div>
         </div>
@@ -633,7 +665,7 @@ export function ScrollStackDeck({
                 </div>
 
                 {showScrollPill && scrollIndicatorText && (
-                  <div className="mt-1 inline-flex items-center justify-center gap-2.5 rounded-full border border-white/85 bg-white/70 px-5 py-2.5 shadow-[0_8px_24px_rgba(40,52,102,0.06)] backdrop-blur-md">
+                  <div className="mt-1 inline-flex items-center justify-center gap-2.5 rounded-full border border-white/85 bg-white/85 px-5 py-2.5 shadow-[0_8px_24px_rgba(40,52,102,0.06)] sm:bg-white/70 sm:backdrop-blur-md">
                     <span
                       style={{ color: textColor }}
                       className="text-sm font-semibold tracking-tight sm:text-base"
@@ -672,7 +704,9 @@ export function ScrollStackDeck({
         className="relative z-10 w-full"
         style={{
           height:
-            projects.length > 0 ? `${projects.length * 110}vh` : "60vh",
+            projects.length > 0
+              ? `${projects.length * (isMobile ? 90 : 110)}svh`
+              : "60svh",
         }}
       >
         {projects.length === 0 ? (
@@ -680,15 +714,16 @@ export function ScrollStackDeck({
             {emptyStateText}
           </div>
         ) : (
-          <div className="pointer-events-none sticky top-0 grid h-screen min-h-screen w-full place-items-center px-[clamp(20px,4vw,48px)]">
-            <div className="pointer-events-auto relative h-[37rem] min-h-[37rem] w-full overflow-visible">
+          <div className="pointer-events-none sticky top-0 grid h-[100svh] min-h-[100svh] w-full place-items-center px-[clamp(16px,4vw,48px)]">
+            <div className="pointer-events-auto relative mt-12 h-[29rem] min-h-[29rem] w-full overflow-visible sm:mt-16 sm:h-[34rem] sm:min-h-[34rem] md:mt-20 md:h-[37rem] md:min-h-[37rem]">
               {projects.map((project, index) => (
                 <AnimatedCard
                   key={project.id}
                   project={project}
                   index={index}
                   totalCards={projects.length}
-                  smoothProgress={smoothProgress}
+                  isMobile={isMobile}
+                  smoothProgress={deckProgress}
                   showPrimaryButton={showPrimaryButton}
                   primaryButtonLabel={primaryButtonLabel}
                   showSecondaryButton={showSecondaryButton}
