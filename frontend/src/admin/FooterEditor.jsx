@@ -107,16 +107,23 @@ function LinkColumnEditor({
   onLinksChange,
 }) {
   return (
-    <div className="rounded-2xl border border-[#DCDFF7] bg-[#F8F9FF]/70 p-4 space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-[#15172A]">{title}</h3>
+    <div className="rounded-2xl border border-[#DCDFF7] bg-[#F8F9FF]/70 p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-bold text-[#15172A]">
+            {title} ({links?.length || 0}/12)
+          </h3>
+          <p className="text-xs text-[#5e668c]">
+            Manage the heading and links displayed in this footer column.
+          </p>
+        </div>
         {(links?.length || 0) < 12 && (
           <button
             type="button"
             onClick={() =>
               onLinksChange([...(links || []), { label: 'New Link', href: '/' }])
             }
-            className="inline-flex items-center gap-1 rounded-xl bg-[#BDCEF6] px-3 py-1.5 text-xs font-bold text-[#15172A] hover:bg-[#97B9F0] cursor-pointer"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#BDCEF6] px-3.5 py-2 text-xs font-bold text-[#15172A] transition hover:bg-[#97B9F0] cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Link</span>
@@ -124,60 +131,30 @@ function LinkColumnEditor({
         )}
       </div>
 
-      <InputField
-        label="Column Heading"
-        value={headingValue}
-        onChange={onHeadingChange}
-      />
+      <div className="max-w-md">
+        <InputField
+          label="Column Heading"
+          value={headingValue}
+          onChange={onHeadingChange}
+        />
+      </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         {(links || []).map((link, idx) => (
           <div
             key={idx}
-            className="rounded-xl border border-[#DCDFF7] bg-white p-3 space-y-2.5"
+            className="rounded-xl border border-[#DCDFF7] bg-white p-4"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-[#5e668c]">
-                Link #{idx + 1}
-              </span>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  disabled={idx === 0}
-                  onClick={() => onLinksChange(moveItem(links, idx, -1))}
-                  className="rounded-lg border border-[#DCDFF7] bg-white p-1 disabled:opacity-40 cursor-pointer"
-                >
-                  <ArrowUp className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  disabled={idx === links.length - 1}
-                  onClick={() => onLinksChange(moveItem(links, idx, 1))}
-                  className="rounded-lg border border-[#DCDFF7] bg-white p-1 disabled:opacity-40 cursor-pointer"
-                >
-                  <ArrowDown className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onLinksChange(links.filter((_, i) => i !== idx))
-                  }
-                  className="rounded-lg border border-[#e79a96] bg-[#F8D3D2]/50 p-1 text-[#7a2021] cursor-pointer"
-                >
-                  <Trash2 className="h-3 w-3" />
-                </button>
-              </div>
-            </div>
-
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] md:items-end">
               <InputField
-                label="Label"
+                label={`Link #${idx + 1} Label`}
                 value={link.label}
                 onChange={(val) => {
                   const next = [...links]
                   next[idx] = { ...next[idx], label: val }
                   onLinksChange(next)
                 }}
+                placeholder="e.g. About Us"
               />
               <LinkInputField
                 label="Link (href)"
@@ -188,9 +165,44 @@ function LinkColumnEditor({
                   onLinksChange(next)
                 }}
               />
+              <div className="flex items-center gap-1.5 md:pb-0.5">
+                <button
+                  type="button"
+                  aria-label="Move link up"
+                  disabled={idx === 0}
+                  onClick={() => onLinksChange(moveItem(links, idx, -1))}
+                  className="rounded-lg border border-[#DCDFF7] bg-white p-2 text-[#15172A] transition hover:bg-[#eef1ff] disabled:opacity-40 cursor-pointer"
+                >
+                  <ArrowUp className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Move link down"
+                  disabled={idx === links.length - 1}
+                  onClick={() => onLinksChange(moveItem(links, idx, 1))}
+                  className="rounded-lg border border-[#DCDFF7] bg-white p-2 text-[#15172A] transition hover:bg-[#eef1ff] disabled:opacity-40 cursor-pointer"
+                >
+                  <ArrowDown className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Delete link"
+                  onClick={() =>
+                    onLinksChange(links.filter((_, i) => i !== idx))
+                  }
+                  className="rounded-lg border border-[#e79a96] bg-[#F8D3D2]/50 p-2 text-[#7a2021] transition hover:bg-[#F8D3D2] cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </div>
         ))}
+        {(links?.length || 0) === 0 && (
+          <p className="rounded-xl border border-dashed border-[#DCDFF7] bg-white/70 px-4 py-5 text-center text-xs text-[#5e668c]">
+            No links in this column yet. Click &ldquo;Add Link&rdquo; to create one.
+          </p>
+        )}
       </div>
     </div>
   )
@@ -559,7 +571,7 @@ export default function FooterEditor({ onUnauthorized }) {
       )}
 
       {activeTab === 'columns' && (
-        <div className="grid gap-5 lg:grid-cols-3">
+        <div className="space-y-5">
           <LinkColumnEditor
             title="Column 1"
             headingValue={config.companyHeading}
@@ -595,7 +607,7 @@ export default function FooterEditor({ onUnauthorized }) {
                 Icons shown under the Stay Connected section in the footer.
               </p>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               <ToggleField
                 label="Show Socials"
                 checked={config.showSocials}
@@ -614,7 +626,7 @@ export default function FooterEditor({ onUnauthorized }) {
                       },
                     ])
                   }
-                  className="inline-flex items-center gap-1 rounded-xl bg-[#BDCEF6] px-3 py-1.5 text-xs font-bold text-[#15172A] hover:bg-[#97B9F0] cursor-pointer"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#BDCEF6] px-3.5 py-2 text-xs font-bold text-[#15172A] transition hover:bg-[#97B9F0] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Add Social</span>
@@ -684,7 +696,7 @@ export default function FooterEditor({ onUnauthorized }) {
                   </div>
                 </div>
 
-                <div className="grid gap-2.5 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-[#15172A]">
                       Platform Icon
@@ -714,16 +726,18 @@ export default function FooterEditor({ onUnauthorized }) {
                       updateField('socialLinks', next)
                     }}
                   />
-                  <InputField
-                    label="URL (href)"
-                    value={item.href}
-                    onChange={(val) => {
-                      const next = [...socialLinks]
-                      next[idx] = { ...next[idx], href: val }
-                      updateField('socialLinks', next)
-                    }}
-                    placeholder="https://..."
-                  />
+                  <div className="sm:col-span-2">
+                    <InputField
+                      label="URL (href)"
+                      value={item.href}
+                      onChange={(val) => {
+                        const next = [...socialLinks]
+                        next[idx] = { ...next[idx], href: val }
+                        updateField('socialLinks', next)
+                      }}
+                      placeholder="https://..."
+                    />
+                  </div>
                 </div>
               </div>
             ))}

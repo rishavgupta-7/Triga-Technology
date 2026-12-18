@@ -63,11 +63,11 @@ export default function LinkInputField({
   }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative min-w-0">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <label className="block text-xs font-semibold text-[#15172A]">{label}</label>
+        <label className="block shrink-0 text-xs font-semibold text-[#15172A]">{label}</label>
         {matchedPreset ? (
-          <span className="inline-flex max-w-[165px] items-center gap-1 truncate rounded-full bg-[#BDCEF6]/60 px-2 py-0.5 text-[10px] font-bold text-[#15172A]">
+          <span className="inline-flex min-w-0 max-w-[165px] items-center gap-1 truncate rounded-full bg-[#BDCEF6]/60 px-2 py-0.5 text-[10px] font-bold text-[#15172A]">
             {matchedPreset.value.startsWith('/') ? (
               <Globe className="h-2.5 w-2.5 shrink-0" />
             ) : (
